@@ -62,11 +62,23 @@ void Engine::send_isready() { m_os << "readyok" << std::endl; }
 void Engine::push_move_uci(std::string uci_move) {
   chess::Move move = chess::uci::uciToMove(m_board, uci_move);
   m_board.makeMove(move);
+  if(m_debug_mode == DebugOption::ON) {
+    std::string info = "fen " + get_position();
+    send_info(info);
+  }
 }
 
-void Engine::set_position(std::string fen) { m_board.setFen(fen); }
+void Engine::set_position(std::string fen) { 
+  m_board.setFen(fen);
+  if(m_debug_mode == DebugOption::ON) {
+    std::string info = "fen " + get_position();
+    send_info(info);
+  }
+}
 
-void Engine::set_position_new_game() { set_position(chess::constants::STARTPOS); }
+void Engine::set_position_new_game() {
+  set_position(chess::constants::STARTPOS);
+}
 
 std::string Engine::get_position() { return m_board.getFen(); }
 
@@ -110,6 +122,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     return PositionEvaluation(0);  // Draw
   }
 
+  std::string cur_fen = m_board.getFen(); // TODO: this is for testing - delete this
   chess::Movelist moves;
   chess::movegen::legalmoves(moves, m_board);
 
@@ -194,8 +207,8 @@ chess::Move Engine::find_move(int depth) {
   if (m_debug_mode == DebugOption::ON) {
     m_os << "info score cp 13  depth 1 nodes 13 time 15 pv f1b5"
          << std::endl;  // TODO: actually dynamic info
-    m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
   }
+  m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
 
   return m_best_move;
 }

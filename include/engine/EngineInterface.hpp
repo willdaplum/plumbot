@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <mutex>
 
 #include "Command.hpp"
 #include "Engine.hpp"
@@ -49,6 +50,8 @@ private:
   std::string ponderhit_cmd();
 
   std::string quit_cmd();
+
+  std::mutex plumbot_mutex;
 
   Engine plumbot = Engine();
 

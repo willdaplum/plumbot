@@ -1,6 +1,7 @@
 #include "engine/EngineInterface.hpp"
 
 #include <iostream>
+#include <mutex>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -87,11 +88,13 @@ void EngineInterface::process_command(const std::string uci_input) {
 }
 
 void EngineInterface::uci_cmd() {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
   plumbot.send_id();
   plumbot.send_uciok();
 }
 
 void EngineInterface::debug_cmd(const std::vector<std::string>& uci_options) {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
   if (uci_options.size() != 1) {
     // TODO: error
   }
@@ -104,9 +107,13 @@ void EngineInterface::debug_cmd(const std::vector<std::string>& uci_options) {
   }
 }
 
-void EngineInterface::isready_cmd() { plumbot.send_isready(); }
+void EngineInterface::isready_cmd() {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
+  plumbot.send_isready();
+}
 
 void EngineInterface::position_cmd(const std::vector<std::string>& uci_options) {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
   if (uci_options.size() == 0) {
     // TODO: error
   }
@@ -175,9 +182,13 @@ GoParameters EngineInterface::parse_go_options(const std::vector<std::string>& u
 }
 
 void EngineInterface::go_cmd(const std::vector<std::string>& uci_options) {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
   GoParameters go_params = parse_go_options(uci_options);
 
   plumbot.find_move(go_params.depth);
 }
 
-void EngineInterface::stop_cmd() { plumbot.stop_search(); }
+void EngineInterface::stop_cmd() {
+  const std::lock_guard<std::mutex> lock(plumbot_mutex);
+  plumbot.stop_search();
+}
