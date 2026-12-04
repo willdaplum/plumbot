@@ -52,8 +52,9 @@ private:
   std::string quit_cmd();
 
   std::mutex plumbot_mutex;
-
   Engine plumbot = Engine();
+
+  DebugOption debug_mode = DebugOption::OFF;
 
   const std::unordered_map<std::string, UCICommand> uci_commands{
       {"uci", UCICommand::UCI},           {"debug", UCICommand::DEBUG},

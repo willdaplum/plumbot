@@ -59,7 +59,9 @@ void EngineInterface::process_command(const std::string uci_input) {
       break;
     case UCICommand::GO: {
       std::thread go_thread([&]() { go_cmd(vectorize_options(uci_options)); });
-      go_thread.detach();
+      if(debug_mode == DebugOption::ON) {
+        go_thread.join();
+      }
       break;
     }
     case UCICommand::ISREADY:
@@ -99,8 +101,10 @@ void EngineInterface::debug_cmd(const std::vector<std::string>& uci_options) {
     // TODO: error
   }
   if (uci_options.at(0) == "on") {
+    debug_mode = DebugOption::ON;
     plumbot.set_debug(DebugOption::ON);
   } else if (uci_options.at(0) == "off") {
+    debug_mode = DebugOption::OFF;
     plumbot.set_debug(DebugOption::OFF);
   } else {
     // TODO: error
