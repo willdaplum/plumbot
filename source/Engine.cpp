@@ -35,29 +35,50 @@ PositionEvaluation::PositionEvaluation(double score, int moves_to_mate)
 PositionEvaluation::PositionEvaluation(double score, int moves_to_mate, chess::Move move)
     : score(score), moves_to_mate(moves_to_mate), move(move) {}
 
-void Engine::send_id(std::ostream& os) {
-  os << "id name " << m_id_name << std::endl;
-  os << "id author " << m_id_author << std::endl;
+Engine::Engine() : m_os(std::cout) {};
+
+Engine::Engine(std::ostream& os) : m_os(os) {};
+
+void Engine::send_id() {
+  m_os << "id name " << m_id_name << std::endl;
+  m_os << "id author " << m_id_author << std::endl;
 }
 
-void Engine::set_debug(DebugOption debug_mode) { m_debug_mode = static_cast<int>(debug_mode); }
+void Engine::set_debug(DebugOption debug_mode) {
+  m_debug_mode = debug_mode;
+  if (debug_mode == DebugOption::ON) {
+    send_info("debug mode on");
+  }
+}
 
-bool Engine::get_debug() { return m_debug_mode; }
+DebugOption Engine::get_debug() { return m_debug_mode; }
 
-void Engine::send_info(std::string info, std::ostream& os) { os << "info " << info << std::endl; }
+void Engine::send_info(std::string info) { m_os << "info " << info << std::endl; }
 
-void Engine::send_uciok(std::ostream& os) { os << "uciok" << std::endl; }
+void Engine::send_uciok() { m_os << "uciok" << std::endl; }
 
-void Engine::send_isready(std::ostream& os) { os << "readyok" << std::endl; }
+void Engine::send_isready() { m_os << "readyok" << std::endl; }
 
 void Engine::push_move_uci(std::string uci_move) {
   chess::Move move = chess::uci::uciToMove(m_board, uci_move);
   m_board.makeMove(move);
+  if(m_debug_mode == DebugOption::ON) {
+    std::string info = "fen " + get_position();
+    send_info(info);
+  }
 }
 
-void Engine::set_position(std::string fen) { m_board.setFen(fen); }
+void Engine::set_position(std::string fen) { 
+  m_board.setFen(fen);
+  if(m_debug_mode == DebugOption::ON) {
+    std::string info = "fen " + get_position();
+    send_info(info);
+  }
+}
 
-void Engine::set_position_new_game() { set_position(chess::constants::STARTPOS); }
+void Engine::set_position_new_game() {
+  set_position(chess::constants::STARTPOS);
+}
 
 std::string Engine::get_position() { return m_board.getFen(); }
 
@@ -84,7 +105,7 @@ PositionEvaluation Engine::static_evaluation() {
 }
 
 // TODO: turn alpha and beta into PositionEvaluation objects? I think?
-PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player, bool randomize) {
+PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player) {
   if (depth == 0 || m_stop_search) {
     return static_evaluation();
   }
@@ -101,6 +122,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     return PositionEvaluation(0);  // Draw
   }
 
+  std::string cur_fen = m_board.getFen(); // TODO: this is for testing - delete this
   chess::Movelist moves;
   chess::movegen::legalmoves(moves, m_board);
 
@@ -114,7 +136,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     return PositionEvaluation(0);  // Draw
   }
 
-  if(randomize) {
+  if (m_debug_mode == DebugOption::OFF) {
     std::random_device rd;
     std::mt19937 g(rd());
     std::shuffle(moves.begin(), moves.end(), g);
@@ -126,7 +148,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     for (auto it = moves.begin(); it != moves.end(); ++it) {
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false, randomize);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -147,7 +169,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     for (auto it = moves.begin(); it != moves.end(); ++it) {
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true, randomize);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -166,22 +188,28 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   }
 }
 
-chess::Move Engine::find_move(int depth, bool randomize) {
+chess::Move Engine::find_move(int depth) {
   m_stop_search = false;
   PositionEvaluation best_move = PositionEvaluation();
   bool maximizing_player = m_board.sideToMove() == chess::Color::WHITE;
   for (int ply = 1; ply <= depth; ++ply) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
-                        std::numeric_limits<double>::infinity(), maximizing_player, randomize);
-    // std::string best_move_uci = chess::uci::moveToUci(best_move.move);
+                        std::numeric_limits<double>::infinity(), maximizing_player);
+    std::string best_move_uci = chess::uci::moveToUci(best_move.move);
     if (m_stop_search) {
       break;
     }
     m_best_move = best_move.move;
-    if(best_move.moves_to_mate != std::numeric_limits<int>::max()) {
+    if (best_move.moves_to_mate != std::numeric_limits<int>::max()) {
       break;
     }
   }
+  if (m_debug_mode == DebugOption::ON) {
+    m_os << "info score cp 13  depth 1 nodes 13 time 15 pv f1b5"
+         << std::endl;  // TODO: actually dynamic info
+  }
+  m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
+
   return m_best_move;
 }
 
