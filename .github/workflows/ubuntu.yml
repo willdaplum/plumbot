@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-      - uses: actions/cache@v3
+      - uses: actions/cache@v5
         with:
           path: "**/cpm_modules"
           key: ${{ github.workflow }}-cpm-modules-${{ hashFiles('**/CMakeLists.txt', '**/*.cmake') }}
@@ -69,13 +69,13 @@ jobs:
             -format=lcov > coverage.info
 
       - name: upload coverage to codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           files: coverage.info
           fail_ci_if_error: true
 
       - name: Checkout fast-chess
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Disservin/fastchess
           path: fastchess
