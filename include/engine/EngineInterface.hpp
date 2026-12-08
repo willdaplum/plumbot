@@ -51,7 +51,6 @@ private:
 
   std::string quit_cmd();
 
-  std::mutex plumbot_mutex;
   Engine plumbot = Engine();
 
   DebugOption debug_mode = DebugOption::OFF;

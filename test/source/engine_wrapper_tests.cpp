@@ -57,6 +57,7 @@ TEST_F(EngineWrapperTest, PositionCommand) {
   info = oss.str();
   EXPECT_TRUE(info == "info fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3\n");
   oss.str("");
+  oss.clear();
 }
 
 // fen: 2R5/2p2kp1/5p1p/r1p2N2/p7/2P5/bP3PPP/2K2R2 b - - 9 29
@@ -80,4 +81,29 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
   }
 
   EXPECT_TRUE(bestmove != "" && bestmove != "bestmove a1a1\n" && bestmove != "bestmove a1a1");
+  oss.str("");
+  oss.clear();
+}
+
+TEST_F(EngineWrapperTest, GoInfiniteAndStop) {
+  engine_interface.process_command("position fen k7/8/8/8/1Q6/2Q5/8/3K4 w - - 0 1");
+  oss.str("");
+  engine_interface.process_command("go infinite");
+  std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+
+  std::string bestmove = oss.str();
+  auto bestmove_index = bestmove.rfind("bestmove");
+  EXPECT_TRUE(bestmove_index == std::string::npos);
+
+  engine_interface.process_command("stop");
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+  bestmove = oss.str();
+  bestmove_index = bestmove.rfind("bestmove");
+  if(bestmove_index != std::string::npos) {
+    bestmove = bestmove.substr(bestmove.rfind("bestmove"));
+  }
+  EXPECT_TRUE(bestmove != "");
+  oss.str("");
+  oss.clear();
 }
