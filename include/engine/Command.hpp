@@ -49,3 +49,7 @@ struct GoParameters {
   int movetime = 0;
   bool infinite = false;
 };
+
+enum class SetOption { EXECUTION };
+
+enum class ExecutionOption { SEQUENTIAL, CONCURRENT };

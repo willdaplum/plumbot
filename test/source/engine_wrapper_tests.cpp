@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
-#include <future>
+
 #include <chrono>
+#include <future>
 #include <thread>
 
 #include "engine/EngineInterface.hpp"
@@ -49,13 +50,14 @@ TEST_F(EngineWrapperTest, PositionCommand) {
   engine_interface.process_command("position startpos moves a2a3 f7f6");
   info = oss.str();
   info = info.substr(info.rfind("info fen"));
-  EXPECT_TRUE(info ==  "info fen rnbqkbnr/ppppp1pp/5p2/8/8/P7/1PPPPPPP/RNBQKBNR w KQkq - 0 2\n");
+  EXPECT_TRUE(info == "info fen rnbqkbnr/ppppp1pp/5p2/8/8/P7/1PPPPPPP/RNBQKBNR w KQkq - 0 2\n");
   oss.str("");
 
   engine_interface.process_command(
       "position fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3");
   info = oss.str();
-  EXPECT_TRUE(info == "info fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3\n");
+  EXPECT_TRUE(info
+              == "info fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3\n");
   oss.str("");
   oss.clear();
 }
@@ -67,8 +69,10 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
       "e7f6 c2c3 a8a7 b1d2 d8e7 d1f3 c6c5 d4c5 b6c5 g1e2 f6f5 e4f5 e7d7 h1f1 a6a5 d2c4 f7f6 f3h5 "
       "e8e7 e2f4 d7f5 f4g6 e7d8 h5f5 c8f5 g6h8 f5e6 c4e3 d8e8 e1c1 a5a4 h8g6 e6a2 g6f8 e8f8 e3f5 "
       "a7a5 d1d8 f8f7 d8c8 a5a7 c8d8 a7a5 d8c8");*/
-  engine_interface.process_command("position fen 2R5/2p2kp1/5p1p/r1p2N2/p7/2P5/bP3PPP/2K2R2 b - - 9 29");
-  
+  engine_interface.process_command("setoption name execution value sequential");
+  engine_interface.process_command(
+      "position fen 2R5/2p2kp1/5p1p/r1p2N2/p7/2P5/bP3PPP/2K2R2 b - - 9 29");
+
   std::string info = oss.str();
   EXPECT_TRUE(info == "info fen 2R5/2p2kp1/5p1p/r1p2N2/p7/2P5/bP3PPP/2K2R2 b - - 9 29\n");
   oss.str("");
@@ -76,7 +80,7 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
   engine_interface.process_command("go");
   std::string bestmove = oss.str();
   auto bestmove_index = bestmove.rfind("bestmove");
-  if(bestmove_index != std::string::npos) {
+  if (bestmove_index != std::string::npos) {
     bestmove = bestmove.substr(bestmove.rfind("bestmove"));
   }
 
@@ -86,7 +90,9 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
 }
 
 TEST_F(EngineWrapperTest, GoInfiniteAndStop) {
+  engine_interface.process_command("setoption name execution value concurrent");
   engine_interface.process_command("position fen k7/8/8/8/1Q6/2Q5/8/3K4 w - - 0 1");
+  
   oss.str("");
   engine_interface.process_command("go infinite");
   std::this_thread::sleep_for(std::chrono::milliseconds(1000));
@@ -100,10 +106,11 @@ TEST_F(EngineWrapperTest, GoInfiniteAndStop) {
 
   bestmove = oss.str();
   bestmove_index = bestmove.rfind("bestmove");
-  if(bestmove_index != std::string::npos) {
+  if (bestmove_index != std::string::npos) {
     bestmove = bestmove.substr(bestmove.rfind("bestmove"));
   }
   EXPECT_TRUE(bestmove != "");
   oss.str("");
   oss.clear();
+  engine_interface.process_command("setoption name execution value sequential");
 }

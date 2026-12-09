@@ -33,6 +33,7 @@ std::vector<std::string> EngineInterface::vectorize_options_with_fen(
 }
 
 void EngineInterface::process_command(const std::string uci_input) {
+  // TODO: functionize
   const std::string delimiter = " ";
   size_t command_end_index = uci_input.find(delimiter);
   std::string uci_command_text = "";
@@ -59,7 +60,7 @@ void EngineInterface::process_command(const std::string uci_input) {
       break;
     case UCICommand::GO: {
       std::thread go_thread([&]() { go_cmd(vectorize_options(uci_options)); });
-      if(debug_mode == DebugOption::ON) {
+      if (execution_mode == ExecutionOption::SEQUENTIAL) {
         go_thread.join();
       }
       break;
@@ -99,19 +100,15 @@ void EngineInterface::debug_cmd(const std::vector<std::string>& uci_options) {
     // TODO: error
   }
   if (uci_options.at(0) == "on") {
-    debug_mode = DebugOption::ON;
     plumbot.set_debug(DebugOption::ON);
   } else if (uci_options.at(0) == "off") {
-    debug_mode = DebugOption::OFF;
     plumbot.set_debug(DebugOption::OFF);
   } else {
     // TODO: error
   }
 }
 
-void EngineInterface::isready_cmd() {
-  plumbot.send_isready();
-}
+void EngineInterface::isready_cmd() { plumbot.send_isready(); }
 
 void EngineInterface::position_cmd(const std::vector<std::string>& uci_options) {
   if (uci_options.size() == 0) {
@@ -183,10 +180,42 @@ GoParameters EngineInterface::parse_go_options(const std::vector<std::string>& u
 
 void EngineInterface::go_cmd(const std::vector<std::string>& uci_options) {
   GoParameters go_params = parse_go_options(uci_options);
-
   plumbot.find_move(go_params);
 }
 
-void EngineInterface::stop_cmd() {
-  plumbot.stop_search();
+void EngineInterface::stop_cmd() { plumbot.stop_search(); }
+
+void EngineInterface::set_execution(std::string execution_option) {
+  auto execution_it = execution_options.find(execution_option);
+  if (execution_it == execution_options.end()) {
+    std::cerr << "Error: execution must be set to either \"sequential\" or \"concurrent\"."
+              << std::endl;
+    return;
+  }
+  ExecutionOption option = execution_it->second;
+  execution_mode = option;
+}
+
+void EngineInterface::setoption_cmd(const std::vector<std::string>& options) {
+  if (options.size() < 4) {
+    std::cerr << "Error: malformatted setoption command" << std::endl;
+    return;
+  }
+  std::string option_name = options.at(1);
+  std::string value = options.at(3);  // NOTE: doesn't allow for spaces in value field
+
+  auto option_it = set_options.find(option_name);
+  if (option_it == set_options.end()) {
+    std::cerr << "Error: malformatted setoption command" << std::endl;
+    return;
+  }
+  SetOption option = option_it->second;
+
+  switch (option) {
+    default:
+      break;
+    case SetOption::EXECUTION:
+      set_execution(value);
+      break;
+  }
 }

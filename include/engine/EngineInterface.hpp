@@ -1,9 +1,9 @@
 #pragma once
 
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <mutex>
 
 #include "Command.hpp"
 #include "Engine.hpp"
@@ -35,7 +35,7 @@ private:
 
   void isready_cmd();
 
-  std::string setoption_cmd();
+  void setoption_cmd(const std::vector<std::string>& options);
 
   std::string register_cmd();
 
@@ -51,9 +51,11 @@ private:
 
   std::string quit_cmd();
 
+  void set_execution(std::string execution_option);
+
   Engine plumbot = Engine();
 
-  DebugOption debug_mode = DebugOption::OFF;
+  ExecutionOption execution_mode = ExecutionOption::CONCURRENT;
 
   const std::unordered_map<std::string, UCICommand> uci_commands{
       {"uci", UCICommand::UCI},           {"debug", UCICommand::DEBUG},
@@ -82,4 +84,10 @@ private:
       {"later", RegisterOption::LATER},
       {"name", RegisterOption::NAME},
       {"code", RegisterOption::CODE}};
+
+  const std::unordered_map<std::string, SetOption> set_options{{"execution", SetOption::EXECUTION}};
+
+  const std::unordered_map<std::string, ExecutionOption> execution_options{
+      {"concurrent", ExecutionOption::CONCURRENT},
+      {"sequential", ExecutionOption::SEQUENTIAL}};
 };

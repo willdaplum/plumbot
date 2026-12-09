@@ -82,9 +82,7 @@ void Engine::set_position(std::string fen) {
 
 void Engine::set_position_new_game() { set_position(chess::constants::STARTPOS); }
 
-std::string Engine::get_position() {
-  return m_board.getFen();
-}
+std::string Engine::get_position() { return m_board.getFen(); }
 
 int Engine::get_piece_value(chess::PieceType piece_type) {
   return m_piece_values[static_cast<int>(piece_type)];
@@ -194,10 +192,8 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
 
 chess::Move Engine::find_move(GoParameters go_params) {
   const std::lock_guard<std::mutex> lock_board(m_board_mutex);
-  {
-    const std::lock_guard<std::mutex> lock_stop_search(m_stop_search_mutex);
-    m_stop_search = false;
-  }
+
+  m_stop_search = false;
 
   PositionEvaluation best_move = PositionEvaluation();
   bool maximizing_player = m_board.sideToMove() == chess::Color::WHITE;
@@ -211,11 +207,8 @@ chess::Move Engine::find_move(GoParameters go_params) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
                         std::numeric_limits<double>::infinity(), maximizing_player);
     std::string best_move_uci = chess::uci::moveToUci(best_move.move);
-    {
-      const std::lock_guard<std::mutex> lock_stop_search(m_stop_search_mutex);
-      if (m_stop_search) {
-        break;
-      }
+    if (m_stop_search) {
+      break;
     }
     {
       const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
@@ -233,7 +226,6 @@ chess::Move Engine::find_move(GoParameters go_params) {
 
   if (go_params.infinite) {
     while (true) {
-      const std::lock_guard<std::mutex> lock_stop_search(m_stop_search_mutex);
       if (m_stop_search) {
         break;
       }
@@ -295,10 +287,7 @@ chess::Move Engine::get_best_move() {
   return m_best_move;
 }
 
-void Engine::stop_search() {
-  const std::lock_guard<std::mutex> lock_stop_search(m_stop_search_mutex);
-  m_stop_search = true;
-}
+void Engine::stop_search() { m_stop_search = true; }
 
 chess::Board Engine::get_board() {
   const std::lock_guard<std::mutex> lock(m_board_mutex);

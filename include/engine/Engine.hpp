@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <string>
 
 #include "chess.hpp"
@@ -116,9 +117,7 @@ private:
   const std::string m_id_name = "plumbot";
   const std::string m_id_author = "will cooley";
   DebugOption m_debug_mode = DebugOption::OFF;
-
-  std::mutex m_stop_search_mutex;
-  bool m_stop_search = false;
+  std::atomic_bool m_stop_search = false;
 
   std::mutex m_best_move_mutex;
   chess::Move m_best_move = chess::Move::NO_MOVE;
