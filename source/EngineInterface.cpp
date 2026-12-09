@@ -1,7 +1,6 @@
 #include "engine/EngineInterface.hpp"
 
 #include <iostream>
-#include <mutex>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -78,6 +77,7 @@ void EngineInterface::process_command(const std::string uci_input) {
     case UCICommand::REGISTER:
       break;
     case UCICommand::SETOPTION:
+      setoption_cmd(vectorize_options(uci_options));
       break;
     case UCICommand::STOP:
       stop_cmd();

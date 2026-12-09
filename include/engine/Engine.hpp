@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <string>
+#include <mutex>
 
 #include "chess.hpp"
 #include "engine/Command.hpp"

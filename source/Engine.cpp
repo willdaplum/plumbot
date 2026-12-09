@@ -6,6 +6,7 @@
 #include <limits>
 #include <random>
 #include <thread>
+#include <mutex>
 
 #include "engine/Command.hpp"
 
