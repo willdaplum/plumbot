@@ -58,7 +58,8 @@ void EngineInterface::process_command(const std::string uci_input) {
       debug_cmd(vectorize_options(uci_options));
       break;
     case UCICommand::GO: {
-      std::thread go_thread([&]() { go_cmd(vectorize_options(uci_options)); });
+      std::vector<std::string> go_options = vectorize_options(uci_options);
+      go_thread = std::thread([&]() { go_cmd(go_options); });
       if (execution_mode == ExecutionOption::SEQUENTIAL) {
         go_thread.join();
       }
@@ -183,7 +184,10 @@ void EngineInterface::go_cmd(const std::vector<std::string>& uci_options) {
   plumbot.find_move(go_params);
 }
 
-void EngineInterface::stop_cmd() { plumbot.stop_search(); }
+void EngineInterface::stop_cmd() {
+  plumbot.stop_search();
+  go_thread.join();
+}
 
 void EngineInterface::set_execution(std::string execution_option) {
   auto execution_it = execution_options.find(execution_option);

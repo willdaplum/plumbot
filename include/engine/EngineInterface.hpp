@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <thread>
 
 #include "Command.hpp"
 #include "Engine.hpp"
@@ -52,6 +53,8 @@ private:
   std::string quit_cmd();
 
   void set_execution(std::string execution_option);
+
+  std::thread go_thread;
 
   Engine plumbot = Engine();
 
