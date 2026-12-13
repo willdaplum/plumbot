@@ -58,7 +58,8 @@ void EngineInterface::process_command(const std::string uci_input) {
       debug_cmd(vectorize_options(uci_options));
       break;
     case UCICommand::GO: {
-      std::vector<std::string> go_options = vectorize_options(uci_options);
+      static std::vector<std::string> go_options = std::vector<std::string>();
+      go_options = vectorize_options(uci_options);
       go_thread = std::thread([&]() { go_cmd(go_options); });
       if (execution_mode == ExecutionOption::SEQUENTIAL) {
         go_thread.join();

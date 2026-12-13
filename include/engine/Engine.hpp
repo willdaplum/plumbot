@@ -117,6 +117,7 @@ private:
   std::ostream& m_os = std::cout;
   const std::string m_id_name = "plumbot";
   const std::string m_id_author = "will cooley";
+
   DebugOption m_debug_mode = DebugOption::OFF;
   std::atomic_bool m_stop_search = false;
 
