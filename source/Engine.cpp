@@ -109,6 +109,12 @@ PositionEvaluation Engine::static_evaluation() {
 
 // TODO: turn alpha and beta into PositionEvaluation objects? I think?
 PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root) {
+  if(m_go_params.nodes != -1) {
+    if(m_go_params.nodes == 0) {
+      return static_evaluation();
+    }
+    --m_go_params.nodes;
+  } 
   if (depth == 0 || m_stop_search) {
     return static_evaluation();
   }
@@ -215,7 +221,7 @@ chess::Move Engine::find_move(GoParameters go_params) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
                         std::numeric_limits<double>::infinity(), maximizing_player, true);
     std::string best_move_uci = chess::uci::moveToUci(best_move.move);
-    if (m_stop_search) {
+    if (m_stop_search || m_go_params.nodes == 0) {
       break;
     }
     {

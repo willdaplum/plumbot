@@ -139,3 +139,21 @@ TEST_F(EngineWrapperTest, GoSearchMoves) {
   oss.str("");
   oss.clear();
 }
+
+TEST_F(EngineWrapperTest, GoNodes) {
+  engine_interface.process_command("setoption name execution value sequential");
+  engine_interface.process_command("position fen k7/5p2/1KN5/5p2/8/4N3/8/8 w - - 0 1");
+
+  oss.str("");
+  engine_interface.process_command("go nodes 77");
+
+  std::string bestmove = oss.str();
+  auto bestmove_index = bestmove.rfind("bestmove");
+  if (bestmove_index != std::string::npos) {
+    bestmove = bestmove.substr(bestmove.rfind("bestmove"));
+  }
+  EXPECT_TRUE(bestmove == "bestmove e3f5\n");
+
+  oss.str("");
+  oss.clear();
+}
