@@ -108,7 +108,7 @@ PositionEvaluation Engine::static_evaluation() {
 }
 
 // TODO: turn alpha and beta into PositionEvaluation objects? I think?
-PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player) {
+PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root) {
   if (depth == 0 || m_stop_search) {
     return static_evaluation();
   }
@@ -125,7 +125,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     return PositionEvaluation(0);  // Draw
   }
 
-  std::string cur_fen = m_board.getFen();  // TODO: this is for testing - delete this
+  std::string cur_fen = m_board.getFen();  // TODO: this is for testing - delete this eventually
   chess::Movelist moves;
   chess::movegen::legalmoves(moves, m_board);
 
@@ -149,9 +149,12 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   if (maximizing_player) {
     eval.score = -std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
+      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+        continue;
+      }
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false, false);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -170,9 +173,12 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   } else {  // minimizing player
     eval.score = std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
+      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+        continue;
+      }
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true, false);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -193,20 +199,21 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
 
 chess::Move Engine::find_move(GoParameters go_params) {
   const std::lock_guard<std::mutex> lock_board(m_board_mutex);
+  m_go_params = go_params;
 
   m_stop_search = false;
 
   PositionEvaluation best_move = PositionEvaluation();
   bool maximizing_player = m_board.sideToMove() == chess::Color::WHITE;
 
-  int search_depth = go_params.depth;
-  if (go_params.infinite) {
+  int search_depth = m_go_params.depth;
+  if (m_go_params.infinite) {
     search_depth = std::numeric_limits<int>::max();
   }
 
   for (int ply = 1; ply <= search_depth; ++ply) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
-                        std::numeric_limits<double>::infinity(), maximizing_player);
+                        std::numeric_limits<double>::infinity(), maximizing_player, true);
     std::string best_move_uci = chess::uci::moveToUci(best_move.move);
     if (m_stop_search) {
       break;
@@ -225,7 +232,7 @@ chess::Move Engine::find_move(GoParameters go_params) {
          << std::endl;  // TODO: actually dynamic info
   }
 
-  if (go_params.infinite) {
+  if (m_go_params.infinite) {
     while (true) {
       if (m_stop_search) {
         break;

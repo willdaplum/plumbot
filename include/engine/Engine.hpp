@@ -108,7 +108,7 @@ public:
   void stop_search();
 
 private:
-  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player);
+  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root);
 
   PositionEvaluation static_evaluation();
 
@@ -117,6 +117,7 @@ private:
   std::ostream& m_os = std::cout;
   const std::string m_id_name = "plumbot";
   const std::string m_id_author = "will cooley";
+  GoParameters m_go_params = GoParameters();
 
   DebugOption m_debug_mode = DebugOption::OFF;
   std::atomic_bool m_stop_search = false;

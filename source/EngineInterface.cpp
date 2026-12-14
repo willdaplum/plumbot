@@ -176,7 +176,7 @@ GoParameters EngineInterface::parse_go_options(const std::vector<std::string>& u
       }
     }
   }
-
+  go_params.search_moves = search_moves;
   return go_params;
 }
 

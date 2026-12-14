@@ -112,5 +112,30 @@ TEST_F(EngineWrapperTest, GoInfiniteAndStop) {
   EXPECT_TRUE(bestmove != "");
   oss.str("");
   oss.clear();
+}
+
+TEST_F(EngineWrapperTest, GoSearchMoves) {
   engine_interface.process_command("setoption name execution value sequential");
+  engine_interface.process_command("position fen k6r/8/1Q6/1Q6/1Q6/1Q6/1QPPPP2/1Q1K4 w - - 0 1");
+
+  oss.str("");
+  engine_interface.process_command("go searchmoves c2c3 c2c4 d2d3 d2d4 b1a1");
+  std::string bestmove = oss.str();
+  auto bestmove_index = bestmove.rfind("bestmove");
+  if (bestmove_index != std::string::npos) {
+    bestmove = bestmove.substr(bestmove.rfind("bestmove"));
+  }
+  EXPECT_TRUE(bestmove == "bestmove b1a1\n");
+
+  oss.str("");
+  engine_interface.process_command("go searchmoves e2e3");
+  bestmove = oss.str();
+  bestmove_index = bestmove.rfind("bestmove");
+  if (bestmove_index != std::string::npos) {
+    bestmove = bestmove.substr(bestmove.rfind("bestmove"));
+  }
+  EXPECT_TRUE(bestmove == "bestmove e2e3\n");
+
+  oss.str("");
+  oss.clear();
 }
