@@ -4,9 +4,9 @@
 #include <chrono>
 #include <iostream>
 #include <limits>
+#include <mutex>
 #include <random>
 #include <thread>
-#include <mutex>
 
 #include "engine/Command.hpp"
 
@@ -108,13 +108,14 @@ PositionEvaluation Engine::static_evaluation() {
 }
 
 // TODO: turn alpha and beta into PositionEvaluation objects? I think?
-PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root) {
-  if(m_go_params.nodes != -1) {
-    if(m_go_params.nodes == 0) {
+PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player,
+                                   bool is_root) {
+  if (m_go_params.nodes != -1) {
+    if (m_go_params.nodes == 0) {
       return static_evaluation();
     }
     --m_go_params.nodes;
-  } 
+  }
   if (depth == 0 || m_stop_search) {
     return static_evaluation();
   }
@@ -155,7 +156,9 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   if (maximizing_player) {
     eval.score = -std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
-      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+      if (is_root && m_go_params.search_moves.size() != 0
+          && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it)
+                 == 0) {
         continue;
       }
       m_board.makeMove(*it);
@@ -179,7 +182,9 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   } else {  // minimizing player
     eval.score = std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
-      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+      if (is_root && m_go_params.search_moves.size() != 0
+          && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it)
+                 == 0) {
         continue;
       }
       m_board.makeMove(*it);
