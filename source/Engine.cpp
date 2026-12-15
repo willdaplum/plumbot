@@ -1,9 +1,12 @@
 #include "engine/Engine.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <limits>
 #include <random>
+#include <thread>
+#include <mutex>
 
 #include "engine/Command.hpp"
 
@@ -60,25 +63,25 @@ void Engine::send_uciok() { m_os << "uciok" << std::endl; }
 void Engine::send_isready() { m_os << "readyok" << std::endl; }
 
 void Engine::push_move_uci(std::string uci_move) {
+  const std::lock_guard<std::mutex> lock(m_board_mutex);
   chess::Move move = chess::uci::uciToMove(m_board, uci_move);
   m_board.makeMove(move);
-  if(m_debug_mode == DebugOption::ON) {
+  if (m_debug_mode == DebugOption::ON) {
     std::string info = "fen " + get_position();
     send_info(info);
   }
 }
 
-void Engine::set_position(std::string fen) { 
+void Engine::set_position(std::string fen) {
+  const std::lock_guard<std::mutex> lock(m_board_mutex);
   m_board.setFen(fen);
-  if(m_debug_mode == DebugOption::ON) {
+  if (m_debug_mode == DebugOption::ON) {
     std::string info = "fen " + get_position();
     send_info(info);
   }
 }
 
-void Engine::set_position_new_game() {
-  set_position(chess::constants::STARTPOS);
-}
+void Engine::set_position_new_game() { set_position(chess::constants::STARTPOS); }
 
 std::string Engine::get_position() { return m_board.getFen(); }
 
@@ -105,7 +108,13 @@ PositionEvaluation Engine::static_evaluation() {
 }
 
 // TODO: turn alpha and beta into PositionEvaluation objects? I think?
-PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player) {
+PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root) {
+  if(m_go_params.nodes != -1) {
+    if(m_go_params.nodes == 0) {
+      return static_evaluation();
+    }
+    --m_go_params.nodes;
+  } 
   if (depth == 0 || m_stop_search) {
     return static_evaluation();
   }
@@ -122,7 +131,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     return PositionEvaluation(0);  // Draw
   }
 
-  std::string cur_fen = m_board.getFen(); // TODO: this is for testing - delete this
+  std::string cur_fen = m_board.getFen();  // TODO: this is for testing - delete this eventually
   chess::Movelist moves;
   chess::movegen::legalmoves(moves, m_board);
 
@@ -146,9 +155,12 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   if (maximizing_player) {
     eval.score = -std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
+      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+        continue;
+      }
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, false, false);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -167,9 +179,12 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   } else {  // minimizing player
     eval.score = std::numeric_limits<double>::infinity();
     for (auto it = moves.begin(); it != moves.end(); ++it) {
+      if(is_root && m_go_params.search_moves.size() != 0 && std::count(m_go_params.search_moves.begin(), m_go_params.search_moves.end(), *it) == 0) {
+        continue;
+      }
       m_board.makeMove(*it);
       std::string move_uci = chess::uci::moveToUci(*it);
-      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true);
+      PositionEvaluation cur_eval = minimax(depth - 1, alpha, beta, true, false);
       cur_eval.move = *it;
 
       if (compare_moves(cur_eval, eval, maximizing_player)) {
@@ -188,18 +203,32 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
   }
 }
 
-chess::Move Engine::find_move(int depth) {
+chess::Move Engine::find_move(GoParameters go_params) {
+  const std::lock_guard<std::mutex> lock_board(m_board_mutex);
+  m_go_params = go_params;
+
   m_stop_search = false;
+
   PositionEvaluation best_move = PositionEvaluation();
   bool maximizing_player = m_board.sideToMove() == chess::Color::WHITE;
-  for (int ply = 1; ply <= depth; ++ply) {
+
+  int search_depth = m_go_params.depth;
+  if (m_go_params.infinite) {
+    search_depth = std::numeric_limits<int>::max();
+  }
+
+  for (int ply = 1; ply <= search_depth; ++ply) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
-                        std::numeric_limits<double>::infinity(), maximizing_player);
+                        std::numeric_limits<double>::infinity(), maximizing_player, true);
     std::string best_move_uci = chess::uci::moveToUci(best_move.move);
-    if (m_stop_search) {
+    if (m_stop_search || m_go_params.nodes == 0) {
       break;
     }
-    m_best_move = best_move.move;
+    {
+      const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
+      m_best_move = best_move.move;
+    }
+
     if (best_move.moves_to_mate != std::numeric_limits<int>::max()) {
       break;
     }
@@ -208,8 +237,18 @@ chess::Move Engine::find_move(int depth) {
     m_os << "info score cp 13  depth 1 nodes 13 time 15 pv f1b5"
          << std::endl;  // TODO: actually dynamic info
   }
-  m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
 
+  if (m_go_params.infinite) {
+    while (true) {
+      if (m_stop_search) {
+        break;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+  }
+
+  const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
+  m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
   return m_best_move;
 }
 
@@ -257,8 +296,14 @@ bool Engine::compare_moves(PositionEvaluation a, PositionEvaluation b, bool maxi
   }
 }
 
-chess::Move Engine::get_best_move() { return m_best_move; }
+chess::Move Engine::get_best_move() {
+  const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
+  return m_best_move;
+}
 
 void Engine::stop_search() { m_stop_search = true; }
 
-chess::Board Engine::get_board() { return m_board; }
+chess::Board Engine::get_board() {
+  const std::lock_guard<std::mutex> lock(m_board_mutex);
+  return m_board;
+}

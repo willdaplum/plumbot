@@ -1,6 +1,8 @@
 #pragma once
 
+#include <atomic>
 #include <string>
+#include <mutex>
 
 #include "chess.hpp"
 #include "engine/Command.hpp"
@@ -80,10 +82,10 @@ public:
 
   /**
    * @brief Choose move on board using minimax with alphabeta
-   * @param depth # of ply(s) to search w minimax, must be >= 1
+   * @param go_params UCI accepted parameters on how to execute search
    * @return Move on memeber board engine finds to be optimal
    */
-  chess::Move find_move(int depth);
+  chess::Move find_move(GoParameters go_params);
 
   /**
    * @brief Compare two PositionEvaluation objects, with a choice to maximize or minimize.
@@ -99,10 +101,14 @@ public:
    */
   bool compare_moves(PositionEvaluation a, PositionEvaluation b, bool maximizing_player);
 
+  /**
+   * @brief Immediately end searching from find_move function, which will return
+   * best already searched move
+   */
   void stop_search();
 
 private:
-  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player);
+  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root);
 
   PositionEvaluation static_evaluation();
 
@@ -111,10 +117,17 @@ private:
   std::ostream& m_os = std::cout;
   const std::string m_id_name = "plumbot";
   const std::string m_id_author = "will cooley";
+  GoParameters m_go_params = GoParameters();
+
   DebugOption m_debug_mode = DebugOption::OFF;
-  bool m_stop_search = false;
+  std::atomic_bool m_stop_search = false;
+
+  std::mutex m_best_move_mutex;
   chess::Move m_best_move = chess::Move::NO_MOVE;
+
+  std::mutex m_board_mutex;
   chess::Board m_board = chess::Board(chess::constants::STARTPOS);
+
   std::unordered_map<int, int> m_piece_values = {{static_cast<int>(chess::PieceType::PAWN), 1},
                                                  {static_cast<int>(chess::PieceType::BISHOP), 3},
                                                  {static_cast<int>(chess::PieceType::KNIGHT), 3},
