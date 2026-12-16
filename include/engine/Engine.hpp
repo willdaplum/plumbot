@@ -1,8 +1,8 @@
 #pragma once
 
 #include <atomic>
-#include <string>
 #include <mutex>
+#include <string>
 
 #include "chess.hpp"
 #include "engine/Command.hpp"
@@ -108,7 +108,8 @@ public:
   void stop_search();
 
 private:
-  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player, bool is_root);
+  PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player,
+                             bool is_root);
 
   PositionEvaluation static_evaluation();
 

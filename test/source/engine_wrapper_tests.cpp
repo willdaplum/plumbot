@@ -92,7 +92,7 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
 TEST_F(EngineWrapperTest, GoInfiniteAndStop) {
   engine_interface.process_command("setoption name execution value concurrent");
   engine_interface.process_command("position fen k7/8/8/8/1Q6/2Q5/8/3K4 w - - 0 1");
-  
+
   oss.str("");
   engine_interface.process_command("go infinite");
   std::this_thread::sleep_for(std::chrono::milliseconds(1000));
