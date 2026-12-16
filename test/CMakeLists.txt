@@ -15,7 +15,6 @@ include(../cmake/tools.cmake)
 
 include(../cmake/CPM.cmake)
 
-
 CPMAddPackage(
   NAME googletest
   GITHUB_REPOSITORY google/googletest
@@ -40,7 +39,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17)
 include(GoogleTest)
 gtest_discover_tests(${PROJECT_NAME})
 
-
 set(PROFILE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/PlumbotTests.profraw")
 set_property(GLOBAL PROPERTY ENVIRONMENT "LLVM_PROFILE_FILE=${PROFILE_OUTPUT}")
 message(STATUS "Setting LLVM_PROFILE_FILE to: ${PROFILE_OUTPUT}")
@@ -59,12 +57,13 @@ endif()
 
 enable_testing()
 
-
 # ---- Clang/LLVM Code Coverage ----
 
-if(ENABLE_TEST_COVERAGE AND (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"))
+if(ENABLE_TEST_COVERAGE AND (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID
+                                                                       STREQUAL "AppleClang")
+)
   message(STATUS "Code coverage enabled using Clang/LLVM")
-  
+
   # Apply to test executable
   target_compile_options(${PROJECT_NAME} PRIVATE -fprofile-instr-generate -fcoverage-mapping -O0 -g)
   target_link_options(${PROJECT_NAME} PRIVATE -fprofile-instr-generate -fcoverage-mapping)
