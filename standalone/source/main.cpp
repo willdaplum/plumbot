@@ -9,15 +9,9 @@ auto main(int argc, char** argv) -> int {
 
   EngineInterface engine = EngineInterface();
 
-  std::string logfile_name = "/Users/williamcooley/code/plumbot/logs/log.txt";
-
   std::string line;
   while (true) {
     std::getline(std::cin, line);
-    std::ofstream myfile;
-    myfile.open(logfile_name, std::ios::app);
-    myfile << line << std::endl;
-    myfile.close();
 
     if (line == "exit") break;
     if (line == "quit") break;
