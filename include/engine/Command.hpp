@@ -50,6 +50,6 @@ struct GoParameters {
   bool infinite = false;
 };
 
-enum class SetOption { EXECUTION };
+enum class SetOption { EXECUTION, MAXTHINK };
 
 enum class ExecutionOption { SEQUENTIAL, CONCURRENT };

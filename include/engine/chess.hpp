@@ -184,7 +184,7 @@ namespace chess {
     constexpr File(int file) : file(static_cast<underlying>(file)) {}
     constexpr File(std::string_view sw)
         : file(static_cast<underlying>(
-            static_cast<char>(utils::tolower(static_cast<unsigned char>(sw[0]))) - 'a')) {}
+              static_cast<char>(utils::tolower(static_cast<unsigned char>(sw[0]))) - 'a')) {}
 
     [[nodiscard]] constexpr underlying internal() const noexcept { return file; }
 
@@ -253,7 +253,7 @@ namespace chess {
     constexpr Rank(int rank) : rank_(static_cast<underlying>(rank)) {}
     constexpr Rank(std::string_view sw)
         : rank_(static_cast<underlying>(
-            static_cast<char>(utils::tolower(static_cast<unsigned char>(sw[0]))) - '1')) {}
+              static_cast<char>(utils::tolower(static_cast<unsigned char>(sw[0]))) - '1')) {}
 
     [[nodiscard]] constexpr underlying internal() const noexcept { return rank_; }
 
@@ -707,8 +707,7 @@ namespace chess {
 #if __cpp_lib_bitops >= 201907L
     constexpr
 #endif
-        int
-        lsb() const noexcept {
+    int lsb() const noexcept {
       assert(bits != 0);
 #if __cpp_lib_bitops >= 201907L
       return std::countr_zero(bits);
@@ -729,8 +728,7 @@ namespace chess {
 #if __cpp_lib_bitops >= 201907L
     constexpr
 #endif
-        int
-        msb() const noexcept {
+    int msb() const noexcept {
       assert(bits != 0);
 
 #if __cpp_lib_bitops >= 201907L
@@ -752,8 +750,7 @@ namespace chess {
 #if __cpp_lib_bitops >= 201907L
     constexpr
 #endif
-        int
-        count() const noexcept {
+    int count() const noexcept {
 #if __cpp_lib_bitops >= 201907L
       return std::popcount(bits);
 #else
@@ -769,8 +766,7 @@ namespace chess {
 #if __cpp_lib_bitops >= 201907L
     constexpr
 #endif
-        std::uint8_t
-        pop() noexcept {
+    std::uint8_t pop() noexcept {
       assert(bits != 0);
       std::uint8_t index = lsb();
       bits &= bits - 1;
@@ -1764,7 +1760,7 @@ namespace chess {
            0xF8D626AAAF278509};
 
     static constexpr std::array<U64, 16> castlingKey = []() constexpr {
-      auto generateCastlingKey = [](int index) constexpr->U64 {
+      auto generateCastlingKey = [](int index) constexpr -> U64 {
         constexpr int RANDOM_OFFSET = 768;
         constexpr int RANDOM_COUNT = 4;
 
@@ -1784,8 +1780,7 @@ namespace chess {
       for (int i = 0; i < 16; ++i) arr[i] = generateCastlingKey(i);
 
       return arr;
-    }
-    ();
+    }();
 
     static constexpr int MAP_HASH_PIECE[12] = {1, 3, 5, 7, 9, 11, 0, 2, 4, 6, 8, 10};
 
@@ -4206,7 +4201,7 @@ namespace chess::pgn {
    */
   class Visitor {
   public:
-    virtual ~Visitor(){};
+    virtual ~Visitor() {};
 
     /**
      * @brief When true, the current PGN will be skipped and only

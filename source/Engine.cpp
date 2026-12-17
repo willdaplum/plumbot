@@ -5,9 +5,9 @@
 #include <iostream>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <thread>
-#include <optional>
 
 #include "engine/Command.hpp"
 
@@ -39,9 +39,9 @@ PositionEvaluation::PositionEvaluation(double score, int moves_to_mate)
 PositionEvaluation::PositionEvaluation(double score, int moves_to_mate, chess::Move move)
     : score(score), moves_to_mate(moves_to_mate), move(move) {}
 
-Engine::Engine() : m_os(std::cout){};
+Engine::Engine() : m_os(std::cout) {};
 
-Engine::Engine(std::ostream& os) : m_os(os){};
+Engine::Engine(std::ostream& os) : m_os(os) {};
 
 void Engine::send_id() {
   m_os << "id name " << m_id_name << std::endl;
@@ -320,40 +320,48 @@ chess::Board Engine::get_board() {
 }
 
 void Engine::set_stop_time() {
+  // calculate time engine should execute
   bool is_white = m_board.sideToMove() == chess::Color::WHITE;
   std::chrono::duration<double> search_duration;
   std::chrono::duration<double> movetime_param = std::chrono::milliseconds(m_go_params.movetime);
-  if(is_white) {
+  if (is_white) {
     search_duration = std::chrono::milliseconds(m_go_params.winc + m_go_params.wtime / 30);
-  } else { // is black
+  } else {  // is black
     search_duration = std::chrono::milliseconds(m_go_params.binc + m_go_params.btime / 30);
   }
-  if(search_duration == std::chrono::milliseconds(0) && movetime_param == std::chrono::milliseconds(0)) {
-    return; // don't set m_stop_time at all (no search duration specified)
-  } else if(search_duration == std::chrono::milliseconds(0) && movetime_param != std::chrono::milliseconds(0)) {
+  if (search_duration == std::chrono::milliseconds(0)
+      && movetime_param == std::chrono::milliseconds(0)) {
+    const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+    search_duration = m_max_think_time;
+  } else if (search_duration == std::chrono::milliseconds(0)
+             && movetime_param != std::chrono::milliseconds(0)) {
     search_duration = std::chrono::milliseconds(m_go_params.movetime);
-  } else if(search_duration != std::chrono::milliseconds(0) && movetime_param != std::chrono::milliseconds(0)) {
+  } else if (search_duration != std::chrono::milliseconds(0)
+             && movetime_param != std::chrono::milliseconds(0)) {
     search_duration = std::min(search_duration, movetime_param);
   }
+  {
+    const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+    search_duration = std::min(search_duration, m_max_think_time);
+  }
 
-
-  // NOTE: this is for conveinence against human players in longer time controls
-  //       should become an engine "setoption" eventually.
-  const std::chrono::duration<double> max_search_duration = std::chrono::milliseconds(4500);
-  search_duration = std::min(search_duration, max_search_duration);
-
+  // calculate time the engine should stop executing "go"
   std::chrono::time_point<std::chrono::steady_clock> stop_time = std::chrono::steady_clock::now();
   stop_time += std::chrono::duration_cast<std::chrono::milliseconds>(search_duration);
-
   m_stop_time.emplace(stop_time);
 }
 
 bool Engine::out_of_time() {
-  if(!m_stop_time.has_value()) {
+  if (!m_stop_time.has_value()) {
     return false;
   }
-  if(m_stop_time.value() < std::chrono::steady_clock::now()) {
+  if (m_stop_time.value() < std::chrono::steady_clock::now()) {
     return true;
   }
   return false;
+}
+
+void Engine::set_max_think_time(int think_time_ms) {
+  const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+  m_max_think_time = std::chrono::milliseconds(think_time_ms);
 }

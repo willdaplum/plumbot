@@ -7,9 +7,9 @@
 
 #include "engine/Command.hpp"
 
-EngineInterface::EngineInterface() : plumbot(std::cout){};
+EngineInterface::EngineInterface() : plumbot(std::cout) {};
 
-EngineInterface::EngineInterface(std::ostream& os) : plumbot(os){};
+EngineInterface::EngineInterface(std::ostream& os) : plumbot(os) {};
 
 std::vector<std::string> EngineInterface::vectorize_options(const std::string uci_options) {
   std::stringstream ss(uci_options);
@@ -222,5 +222,11 @@ void EngineInterface::setoption_cmd(const std::vector<std::string>& options) {
     case SetOption::EXECUTION:
       set_execution(value);
       break;
+    case SetOption::MAXTHINK:
+      set_maxthink(value);
   }
+}
+
+void EngineInterface::set_maxthink(std::string maxthink_time_ms) {
+  plumbot.set_max_think_time(stoi(maxthink_time_ms));
 }

@@ -163,11 +163,11 @@ TEST_F(EngineWrapperTest, GoTime) {
 
   // white to move
   engine_interface.process_command("position startpos");
-  auto start = std::chrono::steady_clock::now() ;
+  auto start = std::chrono::steady_clock::now();
   engine_interface.process_command("go wtime 100 btime 100 winc 0 binc 0");
   auto finish = std::chrono::steady_clock::now();
   std::chrono::duration<double> diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(4)); // Should exe. in 3.33ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(4));  // Should exe. in 3.33ms
 
   // black to move
   engine_interface.process_command("position startpos a2a3");
@@ -175,23 +175,23 @@ TEST_F(EngineWrapperTest, GoTime) {
   engine_interface.process_command("go wtime 100 btime 100 winc 0 binc 0");
   finish = std::chrono::steady_clock::now();
   diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(4)); // Should exe. in 3.33ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(4));  // Should exe. in 3.33ms
 
   // increment
   engine_interface.process_command("position startpos");
-  start = std::chrono::steady_clock::now() ;
+  start = std::chrono::steady_clock::now();
   engine_interface.process_command("go wtime 100 btime 100 winc 6 binc 6");
   finish = std::chrono::steady_clock::now();
   diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(10)); // Should exe. in 9.33ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(10));  // Should exe. in 9.33ms
 
   // movetime
   engine_interface.process_command("position startpos");
-  start = std::chrono::steady_clock::now() ;
+  start = std::chrono::steady_clock::now();
   engine_interface.process_command("go movetime 2");
   finish = std::chrono::steady_clock::now();
   diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(3)); // Should exe. in 2ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(3));  // Should exe. in 2ms
 
   // max think time
   engine_interface.process_command("position startpos");
@@ -200,8 +200,7 @@ TEST_F(EngineWrapperTest, GoTime) {
   engine_interface.process_command("go");
   finish = std::chrono::steady_clock::now();
   diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(3)); // Should exe. in 2ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(3));  // Should exe. in 2ms
 
-  
-} // TODO: also increase default depth by a ton if we're making move time
-  //       limit engine, and change regular engine tests appropriately
+}  // TODO: also increase default depth by a ton if we're making move time
+   //       limit engine, and change regular engine tests appropriately
