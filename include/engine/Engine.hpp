@@ -3,6 +3,7 @@
 #include <atomic>
 #include <mutex>
 #include <string>
+#include <optional>
 
 #include "chess.hpp"
 #include "engine/Command.hpp"
@@ -115,6 +116,10 @@ private:
 
   int get_piece_value(chess::PieceType piece_type);
 
+  void set_stop_time();
+
+  bool out_of_time();
+
   std::ostream& m_os = std::cout;
   const std::string m_id_name = "plumbot";
   const std::string m_id_author = "will cooley";
@@ -128,6 +133,8 @@ private:
 
   std::mutex m_board_mutex;
   chess::Board m_board = chess::Board(chess::constants::STARTPOS);
+
+  std::optional<std::chrono::time_point<std::chrono::steady_clock>> m_stop_time;
 
   std::unordered_map<int, int> m_piece_values = {{static_cast<int>(chess::PieceType::PAWN), 1},
                                                  {static_cast<int>(chess::PieceType::BISHOP), 3},
