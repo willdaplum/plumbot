@@ -202,5 +202,37 @@ TEST_F(EngineWrapperTest, GoTime) {
   diff = finish - start;
   EXPECT_TRUE(diff <= std::chrono::milliseconds(3));  // Should exe. in 2ms
 
+  oss.str("");
+  oss.clear();
 }  // TODO: also increase default depth by a ton if we're making move time
    //       limit engine, and change regular engine tests appropriately
+
+TEST_F(EngineWrapperTest, GameBeginning) {
+  engine_interface.process_command("setoption name execution value concurrent");
+  engine_interface.process_command("uci");
+  engine_interface.process_command("isready");
+
+  std::string moves = "";
+  for(size_t i = 0; i < 5; ++i) {
+    std::string position_command = "position startpos";
+    if(moves != "") {
+      position_command += " moves " + moves;
+    }
+    engine_interface.process_command(position_command);
+    // engine_interface.process_command("go");
+    engine_interface.process_command("go wtime 100 btime 100 winc 0 binc 0");
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    
+    std::string bestmove = oss.str();
+    auto bestmove_index = bestmove.rfind("bestmove");
+    if (bestmove_index != std::string::npos) {
+      bestmove = bestmove.substr(bestmove.rfind("bestmove"));
+    }
+    EXPECT_TRUE(bestmove != "" && bestmove != "bestmove a1a1\n");
+    oss.str("");
+    if(moves != "") {
+      moves += " ";
+    }
+    moves += bestmove.substr(bestmove.find(' ') + 1, 4);
+  }
+}
