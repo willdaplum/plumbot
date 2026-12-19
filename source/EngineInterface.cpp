@@ -11,6 +11,10 @@ EngineInterface::EngineInterface() : plumbot(std::cout) {};
 
 EngineInterface::EngineInterface(std::ostream& os) : plumbot(os) {};
 
+EngineInterface::~EngineInterface() {
+  stop_cmd();
+};
+
 std::vector<std::string> EngineInterface::vectorize_options(const std::string uci_options) {
   std::stringstream ss(uci_options);
   std::istream_iterator<std::string> begin(ss);
@@ -50,6 +54,12 @@ void EngineInterface::process_command(const std::string uci_input) {
     // TODO: handle error
   }
   UCICommand uci_command = uci_command_it->second;
+
+  // if stop, we let stop_cmd join the thread, and force go to finish
+  // otherwise, wait for go to finish here
+  if(uci_command != UCICommand::STOP && go_thread.joinable()) { 
+    go_thread.join();
+  }
 
   switch (uci_command) {
     default:
@@ -186,8 +196,10 @@ void EngineInterface::go_cmd(const std::vector<std::string>& uci_options) {
 }
 
 void EngineInterface::stop_cmd() {
-  plumbot.stop_search();
-  go_thread.join();
+  if(go_thread.joinable()) {
+    plumbot.stop_search();
+    go_thread.join();
+  }
 }
 
 void EngineInterface::set_execution(std::string execution_option) {

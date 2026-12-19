@@ -221,7 +221,7 @@ TEST_F(EngineWrapperTest, GameBeginning) {
     engine_interface.process_command(position_command);
     // engine_interface.process_command("go");
     engine_interface.process_command("go wtime 100 btime 100 winc 0 binc 0");
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
     
     std::string bestmove = oss.str();
     auto bestmove_index = bestmove.rfind("bestmove");

@@ -15,6 +15,8 @@ public:
 
   EngineInterface(std::ostream& os);
 
+  ~EngineInterface();
+
   /**
    * @brief Interprets UCI commands and forwards to chess engine
    * @param uci_input the command line input to be parsed as UCI (does not include newline char)
