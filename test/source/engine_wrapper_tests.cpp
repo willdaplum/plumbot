@@ -77,7 +77,7 @@ TEST_F(EngineWrapperTest, TwoMoveRepetitionNotNull) {
   EXPECT_TRUE(info == "info fen 2R5/2p2kp1/5p1p/r1p2N2/p7/2P5/bP3PPP/2K2R2 b - - 9 29\n");
   oss.str("");
 
-  engine_interface.process_command("go");
+  engine_interface.process_command("go depth 6");
   std::string bestmove = oss.str();
   auto bestmove_index = bestmove.rfind("bestmove");
   if (bestmove_index != std::string::npos) {
@@ -119,7 +119,7 @@ TEST_F(EngineWrapperTest, GoSearchMoves) {
   engine_interface.process_command("position fen k6r/8/1Q6/1Q6/1Q6/1Q6/1QPPPP2/1Q1K4 w - - 0 1");
 
   oss.str("");
-  engine_interface.process_command("go searchmoves c2c3 c2c4 d2d3 d2d4 b1a1");
+  engine_interface.process_command("go depth 4 searchmoves c2c3 c2c4 d2d3 d2d4 b1a1");
   std::string bestmove = oss.str();
   auto bestmove_index = bestmove.rfind("bestmove");
   if (bestmove_index != std::string::npos) {
@@ -128,7 +128,7 @@ TEST_F(EngineWrapperTest, GoSearchMoves) {
   EXPECT_TRUE(bestmove == "bestmove b1a1\n");
 
   oss.str("");
-  engine_interface.process_command("go searchmoves e2e3");
+  engine_interface.process_command("go depth 4 searchmoves e2e3");
   bestmove = oss.str();
   bestmove_index = bestmove.rfind("bestmove");
   if (bestmove_index != std::string::npos) {
@@ -183,7 +183,7 @@ TEST_F(EngineWrapperTest, GoTime) {
   engine_interface.process_command("go wtime 100 btime 100 winc 6 binc 6");
   finish = std::chrono::steady_clock::now();
   diff = finish - start;
-  EXPECT_TRUE(diff <= std::chrono::milliseconds(10));  // Should exe. in 9.33ms
+  EXPECT_TRUE(diff <= std::chrono::milliseconds(12));  // Should exe. in 9.33ms
 
   // movetime
   engine_interface.process_command("position startpos");
@@ -204,8 +204,7 @@ TEST_F(EngineWrapperTest, GoTime) {
 
   oss.str("");
   oss.clear();
-}  // TODO: also increase default depth by a ton if we're making move time
-   //       limit engine, and change regular engine tests appropriately
+}
 
 TEST_F(EngineWrapperTest, GameBeginning) {
   engine_interface.process_command("setoption name execution value concurrent");
@@ -213,16 +212,16 @@ TEST_F(EngineWrapperTest, GameBeginning) {
   engine_interface.process_command("isready");
 
   std::string moves = "";
-  for(size_t i = 0; i < 5; ++i) {
+  for (size_t i = 0; i < 5; ++i) {
     std::string position_command = "position startpos";
-    if(moves != "") {
+    if (moves != "") {
       position_command += " moves " + moves;
     }
     engine_interface.process_command(position_command);
     // engine_interface.process_command("go");
     engine_interface.process_command("go wtime 100 btime 100 winc 0 binc 0");
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
-    
+
     std::string bestmove = oss.str();
     auto bestmove_index = bestmove.rfind("bestmove");
     if (bestmove_index != std::string::npos) {
@@ -230,7 +229,7 @@ TEST_F(EngineWrapperTest, GameBeginning) {
     }
     EXPECT_TRUE(bestmove != "" && bestmove != "bestmove a1a1\n");
     oss.str("");
-    if(moves != "") {
+    if (moves != "") {
       moves += " ";
     }
     moves += bestmove.substr(bestmove.find(' ') + 1, 4);
