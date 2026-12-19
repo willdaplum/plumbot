@@ -11,7 +11,10 @@ protected:
   Engine engine = Engine(oss);  // expensive object
   GoParameters go_params;
 
-  void SetUp() override { engine.set_debug(DebugOption::ON); }
+  void SetUp() override {
+    engine.set_debug(DebugOption::ON);
+    go_params.depth = 6;
+  }
 
   void TearDown() override {
     engine.set_debug(DebugOption::OFF);

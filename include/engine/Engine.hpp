@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <optional>
 #include <string>
 
 #include "chess.hpp"
@@ -107,6 +108,13 @@ public:
    */
   void stop_search();
 
+  /**
+   * @brief Sets maximum thinking time for engine for human playability
+   *        or testing purposes. Does not override infinite.
+   * @param think_time_ms maximum think time in milliseconds
+   */
+  void set_max_think_time(int think_time_ms);
+
 private:
   PositionEvaluation minimax(int depth, double alpha, double beta, bool maximizing_player,
                              bool is_root);
@@ -114,6 +122,10 @@ private:
   PositionEvaluation static_evaluation();
 
   int get_piece_value(chess::PieceType piece_type);
+
+  void set_stop_time();
+
+  bool out_of_time();
 
   std::ostream& m_os = std::cout;
   const std::string m_id_name = "plumbot";
@@ -128,6 +140,11 @@ private:
 
   std::mutex m_board_mutex;
   chess::Board m_board = chess::Board(chess::constants::STARTPOS);
+
+  std::optional<std::chrono::time_point<std::chrono::steady_clock>> m_stop_time;
+
+  std::mutex m_max_think_time_mutex;
+  std::chrono::duration<double> m_max_think_time = std::chrono::milliseconds(45000);
 
   std::unordered_map<int, int> m_piece_values = {{static_cast<int>(chess::PieceType::PAWN), 1},
                                                  {static_cast<int>(chess::PieceType::BISHOP), 3},

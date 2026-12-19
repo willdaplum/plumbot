@@ -15,6 +15,8 @@ public:
 
   EngineInterface(std::ostream& os);
 
+  ~EngineInterface();
+
   /**
    * @brief Interprets UCI commands and forwards to chess engine
    * @param uci_input the command line input to be parsed as UCI (does not include newline char)
@@ -54,6 +56,8 @@ private:
 
   void set_execution(std::string execution_option);
 
+  void set_maxthink(std::string maxthink_time_ms);
+
   std::thread go_thread;
 
   Engine plumbot = Engine();
@@ -88,7 +92,8 @@ private:
       {"name", RegisterOption::NAME},
       {"code", RegisterOption::CODE}};
 
-  const std::unordered_map<std::string, SetOption> set_options{{"execution", SetOption::EXECUTION}};
+  const std::unordered_map<std::string, SetOption> set_options{{"execution", SetOption::EXECUTION},
+                                                               {"maxthink", SetOption::MAXTHINK}};
 
   const std::unordered_map<std::string, ExecutionOption> execution_options{
       {"concurrent", ExecutionOption::CONCURRENT},

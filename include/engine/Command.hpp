@@ -44,12 +44,12 @@ struct GoParameters {
   int winc = 0;
   int binc = 0;
   int movestogo = 0;
-  int depth = 6;  // TODO: should default depth be infinite or something else? (depth in plys)
+  int depth = 100;
   int nodes = -1;
   int movetime = 0;
   bool infinite = false;
 };
 
-enum class SetOption { EXECUTION };
+enum class SetOption { EXECUTION, MAXTHINK };
 
 enum class ExecutionOption { SEQUENTIAL, CONCURRENT };

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <thread>
 
@@ -116,7 +117,7 @@ PositionEvaluation Engine::minimax(int depth, double alpha, double beta, bool ma
     }
     --m_go_params.nodes;
   }
-  if (depth == 0 || m_stop_search) {
+  if (depth == 0 || m_stop_search || out_of_time()) {
     return static_evaluation();
   }
   if (m_board.isRepetition()) {
@@ -222,11 +223,14 @@ chess::Move Engine::find_move(GoParameters go_params) {
     search_depth = std::numeric_limits<int>::max();
   }
 
+  // set search time (if specified)
+  set_stop_time();
+
   for (int ply = 1; ply <= search_depth; ++ply) {
     best_move = minimax(ply, -std::numeric_limits<double>::infinity(),
                         std::numeric_limits<double>::infinity(), maximizing_player, true);
     std::string best_move_uci = chess::uci::moveToUci(best_move.move);
-    if (m_stop_search || m_go_params.nodes == 0) {
+    if (m_stop_search || m_go_params.nodes == 0 || out_of_time()) {
       break;
     }
     {
@@ -251,6 +255,8 @@ chess::Move Engine::find_move(GoParameters go_params) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
   }
+
+  m_stop_time.reset();
 
   const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
   m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
@@ -311,4 +317,51 @@ void Engine::stop_search() { m_stop_search = true; }
 chess::Board Engine::get_board() {
   const std::lock_guard<std::mutex> lock(m_board_mutex);
   return m_board;
+}
+
+void Engine::set_stop_time() {
+  // calculate time engine should execute
+  bool is_white = m_board.sideToMove() == chess::Color::WHITE;
+  std::chrono::duration<double> search_duration;
+  std::chrono::duration<double> movetime_param = std::chrono::milliseconds(m_go_params.movetime);
+  if (is_white) {
+    search_duration = std::chrono::milliseconds(m_go_params.winc + m_go_params.wtime / 30);
+  } else {  // is black
+    search_duration = std::chrono::milliseconds(m_go_params.binc + m_go_params.btime / 30);
+  }
+  if (search_duration == std::chrono::milliseconds(0)
+      && movetime_param == std::chrono::milliseconds(0)) {
+    const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+    search_duration = m_max_think_time;
+  } else if (search_duration == std::chrono::milliseconds(0)
+             && movetime_param != std::chrono::milliseconds(0)) {
+    search_duration = std::chrono::milliseconds(m_go_params.movetime);
+  } else if (search_duration != std::chrono::milliseconds(0)
+             && movetime_param != std::chrono::milliseconds(0)) {
+    search_duration = std::min(search_duration, movetime_param);
+  }
+  {
+    const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+    search_duration = std::min(search_duration, m_max_think_time);
+  }
+
+  // calculate time the engine should stop executing "go"
+  std::chrono::time_point<std::chrono::steady_clock> stop_time = std::chrono::steady_clock::now();
+  stop_time += std::chrono::duration_cast<std::chrono::milliseconds>(search_duration);
+  m_stop_time.emplace(stop_time);
+}
+
+bool Engine::out_of_time() {
+  if (!m_stop_time.has_value()) {
+    return false;
+  }
+  if (m_stop_time.value() < std::chrono::steady_clock::now()) {
+    return true;
+  }
+  return false;
+}
+
+void Engine::set_max_think_time(int think_time_ms) {
+  const std::lock_guard<std::mutex> lock_think_time(m_max_think_time_mutex);
+  m_max_think_time = std::chrono::milliseconds(think_time_ms);
 }
