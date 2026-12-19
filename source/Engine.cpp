@@ -39,9 +39,9 @@ PositionEvaluation::PositionEvaluation(double score, int moves_to_mate)
 PositionEvaluation::PositionEvaluation(double score, int moves_to_mate, chess::Move move)
     : score(score), moves_to_mate(moves_to_mate), move(move) {}
 
-Engine::Engine() : m_os(std::cout) {};
+Engine::Engine() : m_os(std::cout){};
 
-Engine::Engine(std::ostream& os) : m_os(os) {};
+Engine::Engine(std::ostream& os) : m_os(os){};
 
 void Engine::send_id() {
   m_os << "id name " << m_id_name << std::endl;

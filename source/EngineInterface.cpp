@@ -7,9 +7,9 @@
 
 #include "engine/Command.hpp"
 
-EngineInterface::EngineInterface() : plumbot(std::cout) {};
+EngineInterface::EngineInterface() : plumbot(std::cout){};
 
-EngineInterface::EngineInterface(std::ostream& os) : plumbot(os) {};
+EngineInterface::EngineInterface(std::ostream& os) : plumbot(os){};
 
 EngineInterface::~EngineInterface() { stop_cmd(); };
 
