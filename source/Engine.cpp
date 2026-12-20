@@ -238,13 +238,11 @@ chess::Move Engine::find_move(GoParameters go_params) {
       m_best_move = best_move.move;
     }
 
+    send_search_info(best_move, ply);
+
     if (best_move.moves_to_mate != std::numeric_limits<int>::max()) {
       break;
     }
-  }
-  if (m_debug_mode == DebugOption::ON) {
-    m_os << "info score cp 13  depth 1 nodes 13 time 15 pv f1b5"
-         << std::endl;  // TODO: actually dynamic info
   }
 
   if (m_go_params.infinite) {
@@ -261,6 +259,23 @@ chess::Move Engine::find_move(GoParameters go_params) {
   const std::lock_guard<std::mutex> lock_best_move(m_best_move_mutex);
   m_os << "bestmove " << chess::uci::moveToUci(m_best_move) << std::endl;
   return m_best_move;
+}
+
+void Engine::send_search_info(PositionEvaluation best_move, int ply) {
+  std::string search_info = "score ";
+  if (best_move.moves_to_mate == std::numeric_limits<int>::max()) {  //
+    int score = best_move.score * 100;                               // centipawns
+    search_info += "cp " + std::to_string(score);
+  } else {
+    int score = best_move.moves_to_mate / 2;
+    if (best_move.score < 0) {
+      score *= -1;
+    }
+    search_info += "mate " + std::to_string(score);  // full moves (plys / 2)
+  }
+  search_info += " depth " + std::to_string(ply) += " pv " + chess::uci::moveToUci(best_move.move);
+
+  send_info(search_info);
 }
 
 bool Engine::compare_moves(PositionEvaluation a, PositionEvaluation b, bool maximizing_player) {

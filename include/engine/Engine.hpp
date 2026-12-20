@@ -77,7 +77,7 @@ public:
 
   void send_isready();
 
-  void send_info();
+  void send_search_info(PositionEvaluation best_move, int ply);
 
   chess::Move get_best_move();
 
