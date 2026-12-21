@@ -1,8 +1,7 @@
 [![Actions Status](https://github.com/willdaplum/plumbot/workflows/MacOS/badge.svg)](https://github.com/willdaplum/plumbot/actions)
-[![Actions Status](https://github.com/willdaplum/plumbot/workflows/Windows/badge.svg)](https://github.com/willdaplum/plumbot/actions)
 [![Actions Status](https://github.com/willdaplum/plumbot/workflows/Ubuntu/badge.svg)](https://github.com/willdaplum/plumbot/actions)
+[![Actions Status](https://github.com/willdaplum/plumbot/workflows/Windows/badge.svg)](https://github.com/willdaplum/plumbot/actions)
 [![Actions Status](https://github.com/willdaplum/plumbot/workflows/Style/badge.svg)](https://github.com/willdaplum/plumbot/actions)
-[![Actions Status](https://github.com/willdaplum/plumbot/workflows/Install/badge.svg)](https://github.com/willdaplum/plumbot/actions) 
 [![codecov](https://codecov.io/gh/willdaplum/plumbot/graph/badge.svg?token=P5ZVCTNV4X)](https://codecov.io/gh/willdaplum/plumbot)
 
 # Plumbot

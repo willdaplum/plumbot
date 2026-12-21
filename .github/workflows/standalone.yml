@@ -32,5 +32,4 @@ jobs:
         run: cmake --build build -j4
 
       - name: run
-        run: ./build/Plumbot \
-             exit
+        run: echo quit | ./build/Plumbot
